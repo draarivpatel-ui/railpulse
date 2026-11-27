@@ -23,7 +23,7 @@
     scenario: "incident",
     scenarioResult: null,
     selectedTripId: null,
-    trainPaths: {},
+    trainPaths: Object.create(null),
     timeWindow: "focus",
     feedFiles: null,
     feedRequest: 0,
@@ -204,7 +204,7 @@
   function drawStringline(report) {
     var svg = $("stringlineChart");
     clear(svg);
-    state.trainPaths = {};
+    state.trainPaths = Object.create(null);
     var sl = report.stringline;
     var stops = sl.stops || state.workingService.stops || [];
     var W = 980, H = 480, padL = 138, padR = 76, padT = 26, padB = 42;

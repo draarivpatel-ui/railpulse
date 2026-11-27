@@ -54,7 +54,8 @@
   /* The same margin expressed as a time headway at cruise speed:
    * h = v / (2 * a_b) + t_r, seconds. */
   function brakingHeadwaySec(speedMps, decelMps2, reactionSec) {
-    return brakingDistanceMeters(speedMps, decelMps2, reactionSec) / speedMps;
+    var margin = brakingDistanceMeters(speedMps, decelMps2, reactionSec);
+    return speedMps === 0 ? reactionSec : margin / speedMps;
   }
 
   /* Median effective interstation cruise speed of a service (m/s), computed
@@ -238,6 +239,11 @@
     return best;
   }
 
+  /* Stop-time keys use JSON tuple encoding rather than string concatenation,
+   * so delimiter-bearing GTFS ids cannot collapse two distinct visits into
+   * one perturbation target. */
+  function perturbationKey(tripId, stopId) { return JSON.stringify([tripId, stopId]); }
+
   /* Expand an event spec into a per-(trip,stop) extra-dwell map plus the
    * metadata the metrics need. Deterministic: same inputs, same event. */
   function buildPerturbation(service, event, opts) {
@@ -268,7 +274,7 @@
       if (!isNum(extra) || extra < 0 || extra > 86400) throw new Error("Invalid perturbation dwell seconds");
       var trip = service.trips[tripIndex];
       var st = trip.stopTimes[stopIndex];
-      map[trip.tripId + "|" + st.stopId] = extra;
+      map[perturbationKey(trip.tripId, st.stopId)] = extra;
       affected = 1;
       incidentEndSec = st.departureSec + extra;
       description = "+" + extra + " s dwell on " + trip.tripId + " at " + (service.stopIndex[st.stopId] || {}).name;
@@ -287,7 +293,7 @@
           if (!i || i === trip.stopTimes.length - 1) return; // surge hits interior platforms
           var stop = service.stopIndex[st.stopId] || {};
           if (st.arrivalSec >= t0 && st.arrivalSec <= t1 && isNum(stop.miles) && stop.miles >= m0 && stop.miles <= m1) {
-            map[trip.tripId + "|" + st.stopId] = extraS;
+            map[perturbationKey(trip.tripId, st.stopId)] = extraS;
             affected++;
           }
         });
@@ -347,7 +353,7 @@
         }
         var arr = natural;
         if (leaderSt) arr = Math.max(arr, leaderSt.departureSec + sep);
-        var key = trip.tripId + "|" + st.stopId;
+        var key = perturbationKey(trip.tripId, st.stopId);
         var extra = pert.map[key] || 0;
         var baseDwell = Math.max(0, st.departureSec - st.arrivalSec);
         var delayHere = arr - st.arrivalSec;
@@ -767,13 +773,19 @@
     return E.toCsv(AUDIT_COLUMNS, rows);
   }
 
+  function markdownText(value) {
+    return String(value == null ? "" : value)
+      .replace(/[\r\n\t]+/g, " ")
+      .replace(/[\\`<>|\[\]]/g, "\\$&");
+  }
+
   function auditMarkdown(lab) {
     var json = auditJson(lab);
     var lines = [];
     lines.push("# RailPulse dispatch audit brief");
     lines.push("");
-    lines.push("Service: " + lab.service.name + " | " + lab.service.tripCount + " trips | " + lab.service.stopCount + " stations | planned headway " + lab.service.plannedHeadwaySec + " s");
-    lines.push("Scenario: " + lab.scenario.description);
+    lines.push("Service: " + markdownText(lab.service.name) + " | " + lab.service.tripCount + " trips | " + lab.service.stopCount + " stations | planned headway " + lab.service.plannedHeadwaySec + " s");
+    lines.push("Scenario: " + markdownText(lab.scenario.description));
     lines.push("");
     lines.push("| Metric | " + lab.strategies.map(function (s) { return s.shortName; }).join(" | ") + " |");
     lines.push("|---|" + lab.strategies.map(function () { return "---:"; }).join("|") + "|");
@@ -846,13 +858,18 @@
     return new TextDecoder().decode(new Uint8Array(bytes));
   }
 
-  var RP_KEYS = { v: true, svc: true, layer: true, int: true, sc: true, win: true, lab: true };
-  var RP_LAYER = { simulated: true, scheduled: true };
-  var RP_SCENARIO = { smooth: true, incident: true, recovery: true };
-  var RP_WINDOW = { focus: true, morning: true, midday: true, evening: true, full: true };
-  var RP_STRATEGY = {}; STRATEGIES.forEach(function (s) { RP_STRATEGY[s.id] = true; });
-  var RP_EVENT = {}; EVENT_PRESETS.forEach(function (e) { RP_EVENT[e.id] = true; });
-  var RP_INTENSITY = { "0": true, "0.6": true, "1": true, "1.8": true, "2.8": true };
+  function lookup(values) {
+    var out = Object.create(null);
+    values.forEach(function (v) { out[v] = true; });
+    return out;
+  }
+  var RP_KEYS = lookup(["v", "svc", "layer", "int", "sc", "win", "lab"]);
+  var RP_LAYER = lookup(["simulated", "scheduled"]);
+  var RP_SCENARIO = lookup(["smooth", "incident", "recovery"]);
+  var RP_WINDOW = lookup(["focus", "morning", "midday", "evening", "full"]);
+  var RP_STRATEGY = lookup(STRATEGIES.map(function (s) { return s.id; }));
+  var RP_EVENT = lookup(EVENT_PRESETS.map(function (e) { return e.id; }));
+  var RP_INTENSITY = lookup(["0", "0.6", "1", "1.8", "2.8"]);
 
   /* Encode a bookmark state. Unknown keys are dropped; invalid values throw
    * so callers cannot persist corrupt state. */

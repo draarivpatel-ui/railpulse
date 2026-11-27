@@ -79,6 +79,10 @@ test("braking headway in seconds equals margin over cruise speed", () => {
     assert.ok(Math.abs(L.brakingHeadwaySec(v, 1.1, 2.5) - L.brakingDistanceMeters(v, 1.1, 2.5) / v) < 1e-12);
   }
 });
+test("braking headway at rest is the reaction-time limit", () => {
+  assert.equal(L.brakingHeadwaySec(0, 1.0, 4), 4);
+  assert.equal(L.brakingHeadwaySec(0, 0.5, 0), 0);
+});
 test("braking rejects out-of-range inputs", () => {
   assert.throws(() => L.brakingDistanceMeters(-1, 1, 1), /out of range/);
   assert.throws(() => L.brakingDistanceMeters(10, 0, 1), /out of range/);
@@ -180,7 +184,7 @@ test("door hold hits exactly one stop on one trip for +90 s", () => {
   assert.equal(pert.affected, 1);
   const [key, extra] = Object.entries(pert.map)[0];
   assert.equal(extra, 90);
-  const [tripId] = key.split("|");
+  const [tripId] = JSON.parse(key);
   assert.ok(/^RED-CTA-\d+$/.test(tripId));
 });
 test("incident preset applies +900 s the same way", () => {
@@ -191,7 +195,7 @@ test("incident preset applies +900 s the same way", () => {
 test("dwell event index math follows tripFrac and mileFrac", () => {
   const svc = ctaRed();
   const pert = L.buildPerturbation(svc, { type: "dwell", tripFrac: 0.5, mileFrac: 0.5, extraSec: 45 });
-  const [tripId, stopId] = Object.keys(pert.map)[0].split("|");
+  const [tripId, stopId] = JSON.parse(Object.keys(pert.map)[0]);
   const expectedTrip = svc.trips[Math.round(0.5 * (svc.trips.length - 1))];
   assert.equal(tripId, expectedTrip.tripId);
   const stop = svc.stopIndex[stopId];
@@ -202,7 +206,25 @@ test("explicit dwell indices are honored verbatim", () => {
   const svc = ctaRed();
   const pert = L.buildPerturbation(svc, { type: "dwell", tripIndex: 3, stopIndex: 5, extraSec: 120 });
   const trip = svc.trips[3];
-  assert.deepEqual(JSON.parse(JSON.stringify(pert.map)), { [`${trip.tripId}|${trip.stopTimes[5].stopId}`]: 120 });
+  assert.deepEqual(JSON.parse(JSON.stringify(pert.map)), { [JSON.stringify([trip.tripId, trip.stopTimes[5].stopId])]: 120 });
+});
+test("perturbation keys cannot collide across delimiter-bearing ids", () => {
+  const svc = miniService();
+  svc.trips = svc.trips.slice(0, 2);
+  const [first, second] = svc.trips;
+  first.tripId = "A|B";
+  first.stopTimes[1].stopId = "C";
+  second.tripId = "A";
+  second.stopTimes[1].stopId = "B|C";
+  svc.stopIndex = Object.create(null);
+  svc.stopIndex.C = { name: "C", miles: 0.5 };
+  svc.stopIndex["B|C"] = { name: "B|C", miles: 0.5 };
+  const pert = L.buildPerturbation(svc, { type: "surge", windowFrac: [0, 1], milesFrac: [0, 1], extraSec: 70 });
+  assert.equal(pert.affected, 2);
+  assert.equal(Object.keys(pert.map).length, 2);
+  const pairs = Object.keys(pert.map).map(k => JSON.parse(k));
+  pairs.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+  assert.deepEqual(pairs, [["A", "B|C"], ["A|B", "C"]]);
 });
 test("surge marks interior stops inside the time and distance windows", () => {
   const svc = ctaRed();
@@ -211,7 +233,7 @@ test("surge marks interior stops inside the time and distance windows", () => {
   const span = svc.endSec - svc.startSec, t0 = svc.startSec + 0.3 * span, t1 = svc.startSec + 0.65 * span;
   const maxMiles = Math.max(...svc.stops.map(s => s.miles));
   for (const key of Object.keys(pert.map)) {
-    const [tripId, stopId] = key.split("|");
+    const [tripId, stopId] = JSON.parse(key);
     const trip = svc.trips.find(t => t.tripId === tripId);
     const st = trip.stopTimes.find(x => x.stopId === stopId);
     const stop = svc.stopIndex[stopId];
@@ -376,7 +398,7 @@ test("door hold: the perturbed trip shows the extra 90 s of dwell (baseline)", (
   const svc = ctaRed();
   const sim = L.simulateStrategy(svc, { strategy: "fixed", event: "door90" });
   const pert = L.buildPerturbation(svc, "door90");
-  const [tripId, stopId] = Object.keys(pert.map)[0].split("|");
+  const [tripId, stopId] = JSON.parse(Object.keys(pert.map)[0]);
   const sched = svc.trips.find(t => t.tripId === tripId);
   const schedSt = sched.stopTimes.find(s => s.stopId === stopId);
   const simTrip = sim.observedTrips.find(t => t.tripId === tripId);
@@ -498,7 +520,7 @@ test("surge perturbation inflates dwell at interior stations", () => {
   const svc = ctaRed();
   const sim = L.simulateStrategy(svc, { strategy: "fixed", event: "surge" });
   const pert = L.buildPerturbation(svc, "surge");
-  const [tripId, stopId] = Object.keys(pert.map)[0].split("|");
+  const [tripId, stopId] = JSON.parse(Object.keys(pert.map)[0]);
   const schedSt = svc.trips.find(t => t.tripId === tripId).stopTimes.find(s => s.stopId === stopId);
   const simSt = sim.observedTrips.find(t => t.tripId === tripId).stopTimes.find(s => s.stopId === stopId);
   assert.equal(simSt.departureSec - simSt.arrivalSec, (schedSt.departureSec - schedSt.arrivalSec) + 70);
@@ -942,6 +964,19 @@ test("decode rejects invalid field values", () => {
   ];
   for (const c of cases) assert.equal(L.decodeRpHash(mk(c)), null, JSON.stringify(c));
 });
+test("bookmark validation cannot be bypassed through inherited object properties", () => {
+  const mk = obj => "#rp=" + Buffer.from(JSON.stringify(obj), "utf8").toString("base64url");
+  const cases = [
+    { v: 1, constructor: 1 },
+    { v: 1, layer: "constructor" },
+    { v: 1, int: "constructor" },
+    { v: 1, sc: "constructor" },
+    { v: 1, win: "constructor" },
+    { v: 1, lab: { strategy: "constructor", event: "door90" } },
+    { v: 1, lab: { strategy: "even", event: "constructor" } }
+  ];
+  for (const c of cases) assert.equal(L.decodeRpHash(mk(c)), null, JSON.stringify(c));
+});
 test("decode rejects oversized and malformed bodies", () => {
   assert.equal(L.decodeRpHash("#rp=" + "A".repeat(2050)), null);
   const notJson = Buffer.from("not json", "utf8").toString("base64url");
@@ -960,6 +995,14 @@ test("encode throws on invalid field values instead of writing corrupt state", (
   assert.throws(() => L.encodeRpHash({ win: "dusk" }), /window/);
   assert.throws(() => L.encodeRpHash({ lab: { strategy: "x", event: "door90" } }), /lab/);
   assert.throws(() => L.encodeRpHash({ lab: { strategy: "even", event: "x" } }), /lab/);
+});
+test("encode rejects inherited lookup names", () => {
+  assert.throws(() => L.encodeRpHash({ layer: "constructor" }), /layer/);
+  assert.throws(() => L.encodeRpHash({ int: "constructor" }), /intensity/);
+  assert.throws(() => L.encodeRpHash({ sc: "constructor" }), /scenario/);
+  assert.throws(() => L.encodeRpHash({ win: "constructor" }), /window/);
+  assert.throws(() => L.encodeRpHash({ lab: { strategy: "constructor", event: "door90" } }), /lab/);
+  assert.throws(() => L.encodeRpHash({ lab: { strategy: "even", event: "constructor" } }), /lab/);
 });
 test("encode drops unknown keys silently", () => {
   const hash = L.encodeRpHash({ svc: "cta-red", junk: [1, 2], evil: "<script>" });
@@ -1215,6 +1258,14 @@ test("markdown brief names the active perturbation and corridor", () => {
   const md = L.auditMarkdown(lab);
   assert.ok(md.includes(lab.service.name));
   assert.match(md, /surge|dwell/i);
+  lab.service.name = "Hostile | <script>alert(1)</script>\nnext";
+  lab.scenario.description = "Hostile <img src=x>\nscenario | text";
+  const hostileMd = L.auditMarkdown(lab);
+  assert.ok(!hostileMd.includes("<script>"), "raw HTML script text must not enter Markdown");
+  assert.ok(!hostileMd.includes("<img src=x>"), "raw HTML image text must not enter Markdown");
+  assert.ok(!hostileMd.includes("\nnext"), "newline injection must not split the service line");
+  assert.ok(hostileMd.includes("\\<script\\>"), "HTML punctuation is backslash-escaped");
+  assert.ok(hostileMd.includes("\\|"), "table pipes are backslash-escaped");
 });
 test("bookmark decode tolerates lab blocks with extra keys by rejecting them", () => {
   const mk = obj => "#rp=" + Buffer.from(JSON.stringify(obj), "utf8").toString("base64url");

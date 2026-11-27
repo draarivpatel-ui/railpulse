@@ -162,5 +162,8 @@ test("trips named __proto__ render valid finite SVG stroke colors and aria label
     assert.ok(!String(p.getAttribute("stroke") || "").includes("NaN"), p.getAttribute("stroke"));
     assert.ok(!String(p.getAttribute("aria-label") || "").includes("NaN"), p.getAttribute("aria-label"));
   }
+  change(h, "trainSelect", "__proto__");
+  const linePaths = [...h.doc.querySelectorAll("path")].filter(p => p.getAttribute("class") === "line-path");
+  assert.ok(linePaths.some(p => p.getAttribute("stroke-width") === "3.2"), "__proto__ train must keep an own selectable path entry");
 });
 
