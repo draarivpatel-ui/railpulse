@@ -2,7 +2,7 @@
 
 **A stopped train is a network event. RailPulse makes the consequences inspectable.**
 
-[Open the dispatch workbench](https://aariv.me/railpulse/). Choose **Platform incident**, then **Recover spacing**. The same timetable runs through both strategies, and the interface shows the passenger wait benefit alongside the extra train delay.
+[Open the dispatch workbench](https://aariv.xyz/railpulse/). Choose **Platform incident**, then **Recover spacing**. The same timetable runs through both strategies, and the interface shows the passenger wait benefit alongside the extra train delay.
 
 RailPulse runs directly from `index.html` with no install, build step, external asset, or network request. GitHub Pages serves the same three browser scripts used by the tests.
 
@@ -79,7 +79,7 @@ Malformed CSV quotes, duplicate headers, duplicate GTFS entity ids, unknown stop
 
 ## Run and verify
 
-Open `index.html` directly, or publish this directory on GitHub Pages. All application assets use relative paths, so `https://aariv.me/railpulse/` needs no routing configuration.
+Open `index.html` directly, or publish this directory on GitHub Pages. All application assets use relative paths, so `https://aariv.xyz/railpulse/` needs no routing configuration.
 
 On Node 22 or newer:
 
