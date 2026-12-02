@@ -69,7 +69,7 @@
       (trip.stopTimes || []).forEach(function (st, i) {
         if (!i) return;
         var prev = trip.stopTimes[i - 1];
-        var key = prev.stopId + ">" + st.stopId;
+        var key = JSON.stringify([prev.stopId, st.stopId]);
         if (seen[key]) return;
         seen[key] = true;
         var dm = (st.miles - prev.miles) * METERS_PER_MILE;

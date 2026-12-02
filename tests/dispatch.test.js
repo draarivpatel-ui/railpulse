@@ -114,6 +114,19 @@ test("cruise speed picks the median leg", () => {
   assert.ok(Math.abs(L.cruiseSpeedMps(svc) - legs[Math.floor(legs.length / 2)]) < 1e-9);
 });
 
+test("cruise-speed leg keys cannot collide when stop ids contain delimiters", () => {
+  const svc = { trips: [{ stopTimes: [
+    { stopId: "A>B", miles: 0, arrivalSec: 0, departureSec: 0 },
+    { stopId: "C", miles: 1, arrivalSec: 100, departureSec: 110 },
+    { stopId: "A", miles: 1, arrivalSec: 200, departureSec: 210 },
+    { stopId: "B>C", miles: 2, arrivalSec: 1310, departureSec: 1320 },
+    { stopId: "D", miles: 3, arrivalSec: 1410, departureSec: 1410 }
+  ] }] };
+  // A>B then C and A then B>C are distinct physical legs, but the old
+  // concatenated key "A>B>C" discarded the slow second leg from the median.
+  assert.ok(Math.abs(L.cruiseSpeedMps(svc) - 1609.344 / 100) < 1e-9);
+});
+
 /* ------------------------------------------------------------------ *
  * Signaling profiles
  * ------------------------------------------------------------------ */
