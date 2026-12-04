@@ -9,12 +9,16 @@
   <meta property="og:description" content="Inspect how one stopped train cascades through a rail timetable, compare spacing-recovery strategies, and verify every measurement locally in your browser.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://aariv.xyz/railpulse/">
-  <meta property="og:image" content="https://aariv.xyz/railpulse/mark.svg">
-  <meta property="og:image:alt" content="RailPulse circular dispatch mark">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://aariv.xyz/railpulse/docs/og-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="RailPulse dispatch workbench with the quick tour wait figures, scenario presets and the Marey graphic timetable.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="RailPulse | Graphic Timetable and Headway Dispatch Workbench">
   <meta name="twitter:description" content="Offline GTFS timetable analysis with Marey stringlines, cascade-delay scenarios, headway metrics, and verifiable dispatch audit exports.">
-  <meta name="twitter:image" content="https://aariv.xyz/railpulse/mark.svg">
+  <meta name="twitter:image" content="https://aariv.xyz/railpulse/docs/og-preview.png">
+  <meta name="twitter:image:alt" content="RailPulse dispatch workbench with the quick tour wait figures, scenario presets and the Marey graphic timetable.">
   <link rel="canonical" href="https://aariv.xyz/railpulse/">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
@@ -47,12 +51,26 @@
     <section class="showcase" aria-labelledby="showcaseHeading">
       <div>
         <h2 id="showcaseHeading">One stopped train. Delays down the line.</h2>
+        <p class="showcase-lede">A printed timetable cannot show how one late departure reshapes every following headway: RailPulse replays the corridor offline and puts the delay cascade, the passenger wait it causes and the cost of each recovery strategy on one screen.</p>
       </div>
       <div class="presets" role="group" aria-label="Showcase scenarios">
         <button class="preset" id="presetSmooth" type="button" data-preset="smooth" aria-pressed="false"><span class="preset-number">1</span><strong>Smooth rush</strong><small>Establish the baseline</small></button>
         <button class="preset" id="presetIncident" type="button" data-preset="incident" aria-pressed="true"><span class="preset-number">2</span><strong>Platform incident</strong><small>Watch delay cascade</small></button>
         <button class="preset" id="presetRecovery" type="button" data-preset="recovery" aria-pressed="false"><span class="preset-number">3</span><strong>Recover spacing</strong><small>Compare station holds</small></button>
       </div>
+    </section>
+
+    <section class="quick-tour" aria-labelledby="quickTourTitle">
+      <div class="quick-tour-head">
+        <h2 id="quickTourTitle">Quick tour for judges</h2>
+        <p>Three steps, about 15 seconds, with live results from the showcase fixture.</p>
+      </div>
+      <ol class="tour-chain">
+        <li class="tour-stop" id="tourBaseline"><span class="tour-number" aria-hidden="true">1</span><div class="tour-copy"><strong>Smooth rush</strong><small>Regular eight-minute headways</small></div><span class="tour-metric"><small>Excess wait</small><output id="tourBaselineValue" aria-label="Baseline excess passenger wait">--</output></span></li>
+        <li class="tour-stop" id="tourIncident"><span class="tour-number" aria-hidden="true">2</span><div class="tour-copy"><strong>Platform incident</strong><small id="tourIncidentNote">A 900 s platform stop</small></div><span class="tour-metric"><small>Excess wait</small><output id="tourIncidentValue" aria-label="Incident excess passenger wait">--</output></span></li>
+        <li class="tour-stop" id="tourRecovery"><span class="tour-number" aria-hidden="true">3</span><div class="tour-copy"><strong>Recover spacing</strong><small id="tourRecoveryNote">Station holds even the gaps</small></div><span class="tour-metric"><small>Excess wait</small><output id="tourRecoveryValue" aria-label="Recovery excess passenger wait">--</output></span></li>
+      </ol>
+      <p class="tour-foot"><span id="tourNote">Choose a step above to replay the showcase.</span><a class="tour-link" href="#dispatchLab">Compare five dispatch strategies in the laboratory</a></p>
     </section>
 
     <!-- Single dispatch control bar scoping all diagrams and tables below -->

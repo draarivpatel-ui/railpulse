@@ -885,17 +885,43 @@
   function drawScenario(base) {
     $("scenarioStrip").hidden = !state.scenario;
     ["smooth", "incident", "recovery"].forEach(function (name) { $("preset" + name.charAt(0).toUpperCase() + name.slice(1)).setAttribute("aria-pressed", String(state.scenario === name)); });
-    if (!state.scenario) return;
+    if (!state.scenario) { resetTour(); return; }
     var baseline = E.simulateCascade(base, { incidentSec: 900 });
     var recovery = E.simulateCascade(base, { incidentSec: 900, regulate: true });
     var b = E.analyzeHeadways(E.withObserved(base, baseline.observedTrips));
     var r = E.analyzeHeadways(E.withObserved(base, recovery.observedTrips));
     $("scenarioName").textContent = state.scenario === "smooth" ? "BASELINE: REGULAR EIGHT-MINUTE SERVICE" : state.scenario === "incident" ? "INCIDENT: FIFTEEN-MINUTE PLATFORM STOP" : "RECOVERY: RESTORE 75% OF PLANNED SPACING";
     var waitCut = b.excessWaitSec > 0 ? (1 - r.excessWaitSec / b.excessWaitSec) * 100 : 0;
+    drawTour(base, baseline, recovery, b, r, waitCut);
     $("scenarioNarrative").textContent = "A 900 s platform incident delays " + baseline.delayedTrips + " trains. Spacing holds reduce the measured wait penalty by " + fmtNum(waitCut, 1) + "% and increase total terminal delay from " + E.formatDuration(baseline.totalTerminalDelaySec) + " to " + E.formatDuration(recovery.totalTerminalDelaySec) + ".";
     $("baselineWait").textContent = fmtNum(b.excessWaitSec, 1) + " s";
     $("recoveryWait").textContent = fmtNum(r.excessWaitSec, 1) + " s";
     $("recoveryCost").textContent = E.formatDuration(recovery.holdSec);
+  }
+
+  /* Quick tour: the three showcase steps with their live measured excess wait. */
+  var TOUR_DEFAULTS = {
+    tourIncidentNote: "A 900 s platform stop",
+    tourRecoveryNote: "Station holds even the gaps",
+    tourNote: "Choose a step above to replay the showcase."
+  };
+  function resetTour() {
+    ["Baseline", "Incident", "Recovery"].forEach(function (name) {
+      $("tour" + name).setAttribute("aria-current", "false");
+      $("tour" + name + "Value").textContent = "--";
+    });
+    Object.keys(TOUR_DEFAULTS).forEach(function (id) { $(id).textContent = TOUR_DEFAULTS[id]; });
+  }
+  function drawTour(base, baseline, recovery, b, r, waitCut) {
+    [["smooth", "Baseline"], ["incident", "Incident"], ["recovery", "Recovery"]].forEach(function (pair) {
+      $("tour" + pair[1]).setAttribute("aria-current", state.scenario === pair[0] ? "step" : "false");
+    });
+    $("tourBaselineValue").textContent = fmtNum(E.analyzeHeadways(E.withObserved(base, null)).excessWaitSec, 1) + " s";
+    $("tourIncidentValue").textContent = fmtNum(b.excessWaitSec, 1) + " s";
+    $("tourIncidentNote").textContent = baseline.delayedTrips + " trains delayed by a " + E.formatDuration(900) + " stop";
+    $("tourRecoveryValue").textContent = fmtNum(r.excessWaitSec, 1) + " s";
+    $("tourRecoveryNote").textContent = fmtNum(waitCut, 1) + "% less wait for " + E.formatDuration(recovery.holdSec) + " of holds";
+    $("tourNote").textContent = "Live results from the CTA Red showcase fixture: " + base.trips.length + " trips, every figure recomputed on load.";
   }
 
   /* ---------------------------------------------------------------- *

@@ -12,7 +12,7 @@ A timetable can look regular while one platform incident turns evenly spaced tra
 
 ## What it does
 
-RailPulse is an offline dispatch workbench for GTFS static timetables and reproducible corridor scenarios. Three presets establish a smooth baseline, introduce a 900-second platform incident, and apply station holds to restore spacing. The centerpiece is a Marey time-distance diagram with scheduled ghost paths, observed or simulated train paths, platform dwell segments, keyboard inspection, and exact station ledgers.
+RailPulse is an offline dispatch workbench for GTFS static timetables and reproducible corridor scenarios. Three presets establish a smooth baseline, introduce a 900-second platform incident, and apply station holds to restore spacing. A quick tour strip beneath the presets shows the measured excess passenger wait of each step (0.0 s, 58.1 s and 46.8 s) on load, so the cost and benefit of spacing holds are visible before any control is touched. The centerpiece is a Marey time-distance diagram with scheduled ghost paths, observed or simulated train paths, platform dwell segments, keyboard inspection, and exact station ledgers.
 
 The workbench computes headway distribution, coefficient of variation, bunching, service gaps, finite-distribution excess passenger wait, dwell overrun, and matched arrival delay. Judges can upload a GTFS ZIP or loose CSV files; parsing, ZIP decompression, validation, simulation, rendering, and export all run locally in the browser.
 
@@ -36,12 +36,12 @@ The dispatch laboratory also needed honest signaling tradeoffs rather than a sin
 - Under the passenger surge, headway equalization cuts minimum-headway violations from 9 to 0 and excess wait from 14.3 to 6.0 seconds at the cost of 11,857 seconds of station holds.
 - Under the 15-minute incident, equalization cuts violations from 29 to 2; express skip-stop restores in-band spacing first at 38.2 minutes while skipping 9 station calls.
 - The verification badge reports 2,112 timestamp round trips and 5,313 timetable checks across the scheduled and simulated showcase layers.
-- The repository documents 399 passing Node tests across parser, hardening, transit-math, DOM, dispatch-laboratory, accessibility, and export-digest coverage.
+- The repository documents 402 passing Node tests across parser, hardening, transit-math, DOM, dispatch-laboratory, accessibility, and export-digest coverage.
 - The application makes no network request and has no runtime dependency, build step, backend, or external asset.
 
 ## Verification
 
-Run `node --test tests/` on Node 22 or newer. The README records the reproduced result: 399 tests passed, 0 failed, and 0 skipped on Node v26.13.1. The dispatch laboratory also exposes 18 in-page deterministic self-tests, including SHA-256 known answers, wait-formula regression cases, no-overtake invariants, CSV escaping, and tamper detection.
+Run `node --test tests/` on Node 22 or newer. The README records the reproduced result: 402 tests passed, 0 failed, and 0 skipped on Node v26.8.1. The dispatch laboratory also exposes 18 in-page deterministic self-tests, including SHA-256 known answers, wait-formula regression cases, no-overtake invariants, CSV escaping, and tamper detection.
 
 ## AI assistance disclosure
 

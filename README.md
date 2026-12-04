@@ -6,6 +6,24 @@
 
 RailPulse runs directly from `index.html` with no install, build step, external asset, or network request. GitHub Pages serves the same three browser scripts used by the tests.
 
+## See it working
+
+The first screen opens with a one-sentence problem statement, the three scenario presets, and a quick tour strip that shows the live excess passenger wait of each step before any control is touched. Every image below is a capture of this interface; none is a mock-up.
+
+[![RailPulse first screen with the quick tour strip showing live excess wait](docs/screenshot-quick-tour.png)](docs/screenshot-quick-tour.png)
+
+*First screen with **Recover spacing** active: excess wait moves from 0.0 s to 58.1 s after the incident and falls to 46.8 s with station holds, and the strip states the cost beside the benefit.*
+
+[![Marey graphic timetable with the incident delay cascade](docs/screenshot-incident-cascade.png)](docs/screenshot-incident-cascade.png)
+
+*The Marey graphic timetable under the platform incident: the stopped train holds for 15 minutes and the trains behind it queue, each colored by terminal delay.*
+
+[![Dispatch laboratory comparing the fixed-block baseline with headway equalization](docs/screenshot-dispatch-lab.png)](docs/screenshot-dispatch-lab.png)
+
+*The dispatch laboratory: the same incident replayed without control and with dynamic headway equalization, a per-station stability strip, and the measured strategy table beneath.*
+
+**Judge path:** open the live workbench, press **1**, **2**, **3** in turn, then follow the link beneath the tour strip to compare five dispatch strategies in the laboratory.
+
 ## The five-second demonstration
 
 | Preset | What to inspect |
@@ -13,6 +31,8 @@ RailPulse runs directly from `index.html` with no install, build step, external 
 | **1. Smooth rush** | A regular eight-minute timetable: zero excess wait and a diagnostic score of 100 |
 | **2. Platform incident** | A 900-second platform stop on train `RED-CTA-05`, with delay propagating to three trains |
 | **3. Recover spacing** | Station holds preserve 75% of planned arrival spacing, remove measured bunching, and show the added delay cost |
+
+The quick tour strip beneath the presets reports the measured excess wait for all three steps (0.0 s, 58.1 s and 46.8 s) on load and highlights the step in view. It resets when you leave the showcase, so it never reports fixture figures against an imported timetable.
 
 The showcase uses 16 trips and 33 station visits on a simplified CTA Red corridor fixture. Its verified measurements are:
 
@@ -81,6 +101,7 @@ Malformed CSV quotes, duplicate headers, duplicate GTFS entity ids, unknown stop
 
 - **Live workbench:** <https://aariv.xyz/railpulse/>
 - **Demo video:** <https://youtu.be/y8kZ_QfIi9U> (also preserved in `video/VIDEO_URL.txt`)
+- **Screenshots and social preview:** `docs/screenshot-*.png` and the 1200x630 `docs/og-preview.png`, captured from the interface in a headless Chromium session
 - **Submission copy:** [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md), with [DEVPOST_UPGRADE.md](DEVPOST_UPGRADE.md) retained as the longer evidence narrative
 - **In-product proof:** the verification badge reports 2,112 timestamp round trips, the dispatch laboratory runs 18 deterministic self-tests, and audit exports carry a SHA-256 tamper-detection digest
 - **Reproducible proof:** `node --test tests/` exercises the parser, archive hardening, transit math, DOM bindings, dispatch strategies, accessibility regressions, and export digests without a network
@@ -95,19 +116,19 @@ On Node 22 or newer:
 node --test tests/
 ```
 
-Verified on Node v26.13.1:
+Verified on Node v26.8.1:
 
 ```text
- tests 399
+ tests 402
  suites 0
- pass 399
+ pass 402
  fail 0
  cancelled 0
  skipped 0
  todo 0
 ```
 
-There are **88 engine and import tests**, **99 adversarial hardening tests**, **17 DOM runtime tests**, **170 dispatch-laboratory tests**, **19 dispatch-lab DOM tests**, and **6 print-accessibility tests**. The hardening suite attacks the GTFS reader with forged ZIP structures (split markers, ZIP64 sentinels, entry-count lies, encrypted members, CRC corruption, non-UTF-8 names), hostile CSV text, overnight service-day times past `25:00:00`, prototype-pollution keys, and stale-upload races. It also asserts the transit math directly: sample-sigma headway CV, population-variance excess wait, monotone stringlines on every corridor, follower separation and dwell invariants under the cascade model, formula-safe CSV export cells, and the exported SHA-256 report digest. The DOM fixture evaluates the actual browser scripts against the actual markup, drives control events, checks startup timing, validates inert imported labels and upload cancellation, and exercises all seven corridors across five time windows at a 320-pixel viewport. It checks finite SVG coordinates and accessibility bindings. It does not replace visual inspection in a browser.
+There are **88 engine and import tests**, **99 adversarial hardening tests**, **20 DOM runtime tests**, **170 dispatch-laboratory tests**, **19 dispatch-lab DOM tests**, and **6 print-accessibility tests**. The hardening suite attacks the GTFS reader with forged ZIP structures (split markers, ZIP64 sentinels, entry-count lies, encrypted members, CRC corruption, non-UTF-8 names), hostile CSV text, overnight service-day times past `25:00:00`, prototype-pollution keys, and stale-upload races. It also asserts the transit math directly: sample-sigma headway CV, population-variance excess wait, monotone stringlines on every corridor, follower separation and dwell invariants under the cascade model, formula-safe CSV export cells, and the exported SHA-256 report digest. The DOM fixture evaluates the actual browser scripts against the actual markup, drives control events, checks startup timing, validates inert imported labels and upload cancellation, and exercises all seven corridors across five time windows at a 320-pixel viewport. It checks finite SVG coordinates and accessibility bindings. It does not replace visual inspection in a browser.
 
 Syntax checks:
 
@@ -154,11 +175,12 @@ RailPulse was developed with AI coding assistance for implementation, test harde
 | `corridors.js` | Seven simplified synthetic corridor fixtures |
 | `app.js` | SVG rendering, inspections, presets, import handling, lab views, and report downloads |
 | `index.html`, `style.css` | Accessible dispatch workspace and responsive palettes |
+| `docs/` | 1200x630 social preview and README screenshots captured from the interface |
 | `tests/railpulse.test.js` | 88 numerical, parser, archive, and integration tests |
 | `tests/hardening.test.js` | 99 adversarial parser, math-invariant, export, and race tests |
 | `tests/dispatch.test.js` | 170 physics, strategy, metric, audit, bookmark, and self-test checks |
 | `tests/dom-fixture.js` | shared deterministic DOM harness (not a test file) |
-| `tests/ui.test.js` | 17 DOM runtime and interaction tests |
+| `tests/ui.test.js` | 20 DOM runtime, interaction and shipped-asset tests |
 | `tests/lab-ui.test.js` | 19 dispatch-lab DOM tests |
 | `tests/print-accessibility.test.js` | 6 print and accessibility regression tests |
 | `DEVPOST_SUBMISSION.md` | Concise Devpost-ready submission copy and proof links |

@@ -28,6 +28,48 @@ test("all three showcase controls execute actual event bindings", () => {
   assert.ok(parseFloat(h.ids.get("recoveryWait").textContent) < parseFloat(h.ids.get("baselineWait").textContent));
   assertFiniteSvg(h);
 });
+test("the quick tour shows the live excess wait of all three showcase steps above the workbench", () => {
+  const h = boot(), html = require("node:fs").readFileSync(require("node:path").join(__dirname, "../index.html"), "utf8");
+  const tour = html.indexOf("class=\"quick-tour\""), workbench = html.indexOf("<main id=\"workbench\"");
+  assert.ok(tour > 0 && tour < workbench, "quick tour must precede the workbench");
+  assert.equal(h.ids.get("tourBaselineValue").textContent, "0.0 s");
+  assert.equal(h.ids.get("tourIncidentValue").textContent, "58.1 s");
+  assert.equal(h.ids.get("tourRecoveryValue").textContent, "46.8 s");
+  assert.match(h.ids.get("tourIncidentNote").textContent, /^3 trains delayed by a 15m/);
+  assert.match(h.ids.get("tourRecoveryNote").textContent, /^19\.5% less wait for 28m/);
+  assert.match(h.ids.get("tourNote").textContent, /16 trips/);
+  assert.equal(h.ids.get("tourIncident").getAttribute("aria-current"), "step");
+});
+test("the quick tour follows the active preset and resets when the showcase is left", () => {
+  const h = boot();
+  h.ids.get("presetRecovery").click();
+  assert.equal(h.ids.get("tourRecovery").getAttribute("aria-current"), "step");
+  assert.equal(h.ids.get("tourIncident").getAttribute("aria-current"), "false");
+  assert.equal(h.ids.get("tourBaselineValue").textContent, "0.0 s");
+  change(h, "layerSelect", "scheduled");
+  for (const name of ["Baseline", "Incident", "Recovery"]) {
+    assert.equal(h.ids.get("tour" + name + "Value").textContent, "--");
+    assert.equal(h.ids.get("tour" + name).getAttribute("aria-current"), "false");
+  }
+  assert.equal(h.ids.get("tourNote").textContent, "Choose a step above to replay the showcase.");
+  h.ids.get("presetSmooth").click();
+  assert.equal(h.ids.get("tourBaseline").getAttribute("aria-current"), "step");
+  assert.equal(h.ids.get("tourBaselineValue").textContent, "0.0 s");
+});
+test("the social preview is a 1200x630 PNG and every README screenshot ships", () => {
+  const fs = require("node:fs"), path = require("node:path"), root = path.join(__dirname, "..");
+  const preview = fs.readFileSync(path.join(root, "docs", "og-preview.png"));
+  assert.equal(preview.subarray(1, 4).toString("latin1"), "PNG");
+  assert.equal(preview.readUInt32BE(16), 1200); assert.equal(preview.readUInt32BE(20), 630);
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.ok(html.includes('<meta property="og:image" content="https://aariv.xyz/railpulse/docs/og-preview.png">'));
+  assert.ok(html.includes('<meta name="twitter:image" content="https://aariv.xyz/railpulse/docs/og-preview.png">'));
+  assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image">'));
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  const images = [...new Set([...readme.matchAll(/\]\((docs\/[\w.-]+\.png)\)/g)].map((m) => m[1]))];
+  assert.ok(images.length >= 3, "README should embed at least three screenshots");
+  for (const image of images) assert.ok(fs.existsSync(path.join(root, image)), image);
+});
 test("preset keyboard shortcuts respect input focus and modifiers", () => {
   const h = boot();
   h.doc.dispatchEvent(new h.Event("keydown", { key: "1", target: h.doc.body }));
