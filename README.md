@@ -2,7 +2,7 @@
 
 **A stopped train is a network event. RailPulse makes the consequences inspectable.**
 
-[Open the dispatch workbench](https://aariv.xyz/railpulse/). Choose **Platform incident**, then **Recover spacing**. The same timetable runs through both strategies, and the interface shows the passenger wait benefit alongside the extra train delay.
+[Open the dispatch workbench](https://aariv.xyz/railpulse/) or [watch the demo video](https://youtu.be/y8kZ_QfIi9U). Choose **Platform incident**, then **Recover spacing**. The same timetable runs through both strategies, and the interface shows the passenger wait benefit alongside the extra train delay.
 
 RailPulse runs directly from `index.html` with no install, build step, external asset, or network request. GitHub Pages serves the same three browser scripts used by the tests.
 
@@ -77,6 +77,14 @@ The dependency-free ZIP reader supports stored and raw DEFLATE entries, includin
 
 Malformed CSV quotes, duplicate headers, duplicate GTFS entity ids, unknown stops, invalid coordinates, decreasing times, and missing endpoint timestamps are diagnosed. Unusable trips produce warnings. Calendar exclusions remain excluded, even when a date has no usable service.
 
+## Demo and proof assets
+
+- **Live workbench:** <https://aariv.xyz/railpulse/>
+- **Demo video:** <https://youtu.be/y8kZ_QfIi9U> (also preserved in `video/VIDEO_URL.txt`)
+- **Submission copy:** [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md), with [DEVPOST_UPGRADE.md](DEVPOST_UPGRADE.md) retained as the longer evidence narrative
+- **In-product proof:** the verification badge reports 2,112 timestamp round trips, the dispatch laboratory runs 18 deterministic self-tests, and audit exports carry a SHA-256 tamper-detection digest
+- **Reproducible proof:** `node --test tests/` exercises the parser, archive hardening, transit math, DOM bindings, dispatch strategies, accessibility regressions, and export digests without a network
+
 ## Run and verify
 
 Open `index.html` directly, or publish this directory on GitHub Pages. All application assets use relative paths, so `https://aariv.xyz/railpulse/` needs no routing configuration.
@@ -133,6 +141,10 @@ console.log(report.headways.excessWaitSec, run.totalTerminalDelaySec);
 - **Escape** closes the current tooltip.
 - The timetable keeps legible vector coordinates and scrolls horizontally on small screens. Supporting analytics are collected behind a disclosure, with table alternatives and a dark-desk theme.
 
+## AI assistance disclosure
+
+RailPulse was developed with AI coding assistance for implementation, test hardening, documentation, and demo scripting. The entrant reviewed and verified the work. The application itself uses no AI model at runtime: every GTFS parse, cascade simulation, dispatch strategy, measurement, and export is deterministic local JavaScript.
+
 ## Files
 
 | File | Purpose |
@@ -149,6 +161,8 @@ console.log(report.headways.excessWaitSec, run.totalTerminalDelaySec);
 | `tests/ui.test.js` | 17 DOM runtime and interaction tests |
 | `tests/lab-ui.test.js` | 19 dispatch-lab DOM tests |
 | `tests/print-accessibility.test.js` | 6 print and accessibility regression tests |
+| `DEVPOST_SUBMISSION.md` | Concise Devpost-ready submission copy and proof links |
 | `DEVPOST_UPGRADE.md` | Submission copy with measured evidence |
+| `video/VIDEO_URL.txt` | Canonical demo-video link |
 
 MIT. See [LICENSE](LICENSE).
